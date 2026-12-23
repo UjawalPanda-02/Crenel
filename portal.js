@@ -28,12 +28,14 @@ if (document.documentElement.hasAttribute("data-local")) {
 }
 
 if (get("filter")) {
-  const matter = document.querySelector(".matter");
-  get("filter").oninput = event => {
-    const term = event.target.value.trim().toLowerCase();
-    matter.hidden = !matter.textContent.toLowerCase().includes(term);
-    get("empty").hidden = !matter.hidden;
-  };
+  if (!document.documentElement.hasAttribute("data-local")) {
+    const matter = document.querySelector(".matter");
+    get("filter").oninput = event => {
+      const term = event.target.value.trim().toLowerCase();
+      matter.hidden = !matter.textContent.toLowerCase().includes(term);
+      get("empty").hidden = !matter.hidden;
+    };
+  }
   const tasks = [...document.querySelectorAll("input[type=checkbox]")];
   function refresh() {
     const remaining = tasks.filter(task => !task.checked).length;

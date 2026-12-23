@@ -1,34 +1,43 @@
-# Crenel
+# Crenel · Vakil Setu v0.3
 
-## Vakil Setu · Advocate workspace
+A single-advocate case workspace with a read-only client dashboard. Use **fictional data and trusted test PDFs only**. Do not commit case records or credentials.
 
-Explore a fictional civil case from hearing preparation to source review. All excerpts, dates, translations and findings are prewritten. Never add client documents, credentials or real personal data to this public repo.
+## Start locally
 
-### Quick preview
+Use Node.js 24. No package installation is needed. From the extracted project folder run
 
-Extract the branch ZIP and open `index.html`. Choose **Open demo dashboard**. Static mode has no access controls. Checklist persistence depends on browser support for session storage on local files.
+```sh
+node server.js
+```
 
-### Local advocate sign-in
+Open http://127.0.0.1:8418 and sign in with the one-time code printed in the terminal. Stop with Ctrl+C. Each successful login rotates the code and replaces the previous advocate session. Sessions last 30 minutes. Static `index.html` still opens the v0.2 sample without persistence.
 
-With Node.js 22 or later, run `node server.js` from the project folder. Open http://127.0.0.1:8418 and enter the one-time code printed in your terminal. Each login prints a fresh code and replaces the previous session. Select **Sign out** on the dashboard to revoke it. Stop the server with Ctrl+C.
+## Walkthrough
 
-This local demo trusts access to the terminal. It uses a single 30-minute in-memory session. It does not provide hosted identity, registration, multi-user isolation or production data protection. Static copies of this public demo remain accessible without sign-in. Do not expose the server to the internet.
+1. Select **New case**, enter a fictional title, case number and court, then save. The hearing date is optional. Search on the dashboard by party, number or court. Open a saved case to edit or close it.
+2. Attach a trusted PDF up to 5 MiB. Select its filename for browser preview or download. New PDFs are private. **Share with client** makes a file visible to anyone holding a valid code for this case.
+3. Issue a 15-minute code. On the same machine, open http://127.0.0.1:8418/client.html in a **separate private browser window** and enter it. The client can see the case details and shared documents. A tab in the advocate browser shares the advocate cookie.
+4. Try **Stop sharing**, **Revoke**, or sign out. These block subsequent access, and cannot recall downloaded or previously displayed content. A new code replaces the previous code for that case. Restarting clears all codes.
+5. Restart the server to confirm cases and PDFs persist. The built-in Rao v. Mehta example and preparation checklist are separate from saved records. The checklist uses per-tab browser storage.
 
-### Walkthrough
+## Storage
 
-1. Find Rao v. Mehta by party, case number or court. Check off a hearing task.
-2. Choose **Review sources**. Search for `రసీదు` to find the Telugu receipt.
-3. Compare the written statement on page 7 with the agreement on page 4.
-4. Follow a timeline citation, mark the discrepancy reviewed and download the notes.
-5. Return to the dashboard. Checklist state is per tab. Document review state resets on reload.
+SQLite defaults to `.local/workspace.sqlite` in this folder. Records and base64 PDFs are unencrypted on disk. Keep this directory private and outside shared hosting. File checks cover size, name, header and EOF markers only. No malware scanning, production identity, remote client access or multi-firm isolation is provided.
 
-### Tests
+### Optional Supabase adapter
 
-Run `node --test` for the request handler and view logic. To exercise real HTTP sockets, set `TEST_HTTP=1` in the environment and rerun the suite. On PowerShell use `$env:TEST_HTTP='1'` before running the tests. Check layout, keyboard navigation and downloads separately in a browser.
+Use a dedicated empty test project. Apply `supabase.sql` once in its SQL editor. Set these environment variables in your local server environment and restart.
 
-### Code map
+- `VS_STORAGE` set to `supabase`
+- `SUPABASE_URL` set to your project origin without a trailing slash
+- `SUPABASE_SECRET_KEY` set to a server-only Supabase secret key
 
-- `portal.js` and `portal.css` support the home page and dashboard.
-- `case.html`, `app.js` and `style.css` provide the reader and review panel.
-- `matter.js` contains fictional excerpts, search and export.
-- `server.js` serves the optional local sign-in flow using only Node built-ins.
+Never place the key in frontend code or source control. The server uses the REST API with the secret in the apikey header. Enabling this mode writes new records and PDF data to the selected cloud project. It does not copy existing SQLite records. The two prototype tables have row-level security enabled with no direct client policies. Use small datasets only. The adapter uses a single results page and stores base64 documents in table rows. Verify in a disposable project before relying on it.
+
+## AI handoff
+
+**View source manifest** returns case and document IDs, file names and extraction status for a future ingestion worker. It sends no documents to an AI provider. OCR, page extraction, translation and live model answers are not implemented. The sample discrepancy and Telugu excerpts are prewritten.
+
+## Checks
+
+Run `node --test` for request-handler tests, database persistence, adapter mocks and view logic. For live login HTTP tests on PowerShell, run `$env:TEST_HTTP='1'` and then `node --test server.test.js` where loopback is allowed. Check PDF rendering, download and mobile layout separately in a browser.
