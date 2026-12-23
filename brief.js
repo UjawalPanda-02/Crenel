@@ -13,9 +13,34 @@ const selected = [];
 const coverage = [];
 let ids = [], draft, readerURL, busy = false;
 const history = [];
-const guided = new URLSearchParams(location.search).get("guided") === "1";
+let notebook, prepared = [], savingNotes = false;
+async function saveEntry(event) {
+  if (!notebook || savingNotes) return;
+  savingNotes = true;
+  el("saveNotes").disabled = true;
+  const values = notebook.record?.payload || { events: [], tasks: [] };
+  try {
+    const update = { ...values, version: notebook.latest };
+    if (event) {
+      if (values.events.some(e => e.file === event.id && e.page === event.page && e.date === event.date && e.fact === event.text)) {
+        el("notesStatus").textContent = "This passage is already in the notebook.";
+        return;
+      }
+      update.events = [...values.events, { date:event.date, fact:event.text, file:event.id, page:event.page, kind:"Document", status:"Pending" }];
+    } else update.workingNotes = el("notes").value;
+    notebook = await api("/notebook", update);
+    el("notesStatus").textContent = event ? "Added as pending. Review in Case file." : "Working notes saved.";
+  } catch (error) {
+    el("notesStatus").textContent = "Could not save. Check for a newer notebook version before reloading. " + error.message;
+  } finally {
+    savingNotes = false;
+    el("saveNotes").disabled = false;
+    el("notesStatus").scrollIntoView({ block:"nearest" });
+  }
+}
+el("saveNotes").onclick = () => saveEntry(null);
 const review = createReview({ el, node, api, openPage });
-el("guide").hidden = !guided;
+
 
 function node(tag, text) {
   const item = document.createElement(tag);
@@ -92,6 +117,12 @@ function show(container, rows, empty) {
     button.prepend(node("small", label(row)));
     button.onclick = () => openPage(row);
     container.append(button);
+    if (container === el("dates") && notebook) {
+      const pin = node("button", "Add to chronology");
+      pin.className = "outline";
+      pin.onclick = () => saveEntry(row);
+      container.append(pin);
+    }
   }
 }
 function method(data) {
@@ -99,7 +130,7 @@ function method(data) {
 }
 
 function describe(data) {
-  const flags = data.pages.filter(p => !p.readable || p.truncated || !["text", "ocr", "sample"].includes(p.method))
+  const flags = data.pages.filter(p => !p.readable || p.truncated || !["text", "ocr"].includes(p.method))
     .map(p => p.number + " (" + p.method + (p.truncated ? ", truncated" : "") + ")");
   const read = data.pages.filter(p => p.readable).length;
   return read + "/" + data.total + " readable · " + data.pages.filter(p => p.method === "ocr").length +
@@ -156,7 +187,7 @@ el("notes").oninput = () => { notes[el("court").selectedIndex] = el("notes").val
 el("download").onclick = () => {
   const format = row => label(row) + "\n" + row.text;
   const lines = ["DRAFT · Verify against original PDFs", el("title").textContent, el("meta").textContent,
-    "Coverage", ...coverage, ...review.exportLines(), el("status").textContent, "Summary · " + method(draft), ...draft.quotes.map(format),
+    "Notebook · Approved events and preparation", ...prepared, "Coverage", ...coverage, ...review.exportLines(), el("status").textContent, "Summary · " + method(draft), ...draft.quotes.map(format),
     "Date mentions to verify", ...draft.timeline.map(format),
     ...history.flatMap(h => [h.question, method(h), ...(h.quotes.length ? h.quotes.map(format) : ["No match"])]),
     el("court").value + " · Notes", el("notes").value];
@@ -175,11 +206,37 @@ async function init() {
   el("meta").textContent = [matter.reference, matter.court, matter.hearing || "No hearing date"].join(" · ");
   el("court").selectedIndex = /supreme/i.test(matter.court) ? 2 : /high court/i.test(matter.court) ? 1 : 0;
   el("court").onchange();
+  try {
+    notebook = await api("/notebook");
+    const data = notebook.record?.payload;
+    if (data?.workingNotes) {
+      el("notes").value = data.workingNotes;
+      notes[el("court").selectedIndex] = data.workingNotes;
+    }
+    el("saveNotes").disabled = false;
+    for (const event of data?.events || []) {
+      if (event.status !== "Approved") continue;
+      const file = matter.files.find(item => item.id === event.file);
+      const line = [event.date, event.kind, event.fact, file && file.name + " p. " + event.page].filter(Boolean).join(" · ");
+      prepared.push(line);
+      const item = node(file ? "button" : "p", line);
+      if (file) {
+        item.className = "quote";
+        item.onclick = () => openPage({ ...file, page:event.page, text:event.fact });
+      }
+      el("approved").append(item);
+    }
+    if (!prepared.length) el("approved").textContent = "No approved events in the notebook yet.";
+    for (const field of ["purpose","order","arguments","risks","authorities","directions"]) {
+      if (data?.[field]) prepared.push(field.toUpperCase() + " · " + data[field]);
+    }
+    for (const task of data?.tasks || []) if (!task.done) prepared.push("Open task · " + task.due + " " + task.task);
+  } catch { el("notesStatus").textContent = "Notebook unavailable. Check storage before exporting."; }
   await review.restore();
   for (const file of matter.files) {
     const input = document.createElement("input");
     input.type = "checkbox";
-    input.checked = selected.length < 8 && !(guided && file.name === "Receipt.pdf");
+    input.checked = selected.length < 8;
     input.onchange = reset;
     const item = node("label", file.name);
     item.prepend(input);

@@ -38,7 +38,7 @@ test("forced OCR with unavailable Tesseract retains native text and reports fall
       else process.env.VS_TESSERACT = previous;
     });
     process.env.VS_TESSERACT = "missing-tesseract-for-test";
-    const data = await require("./processor").extract(require("./demo").demoPdf(), true);
+    const data = await require("./processor").extract(require("./pdf-fixture").demoPdf(), true);
     assert.equal(data.pages[0].method, "native-fallback");
     assert.match(data.pages[1].text, /disputed/);
   });

@@ -1,39 +1,19 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const vm = require("node:vm");
-const { readFileSync } = require("node:fs");
+const { overview, indiaDate } = require("./dashboard");
 
-function dashboard(saved = new Map()) {
-  const html = readFileSync("dashboard.html", "utf8");
-  const fields = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)]
-    .map(match => [match[1], { addEventListener() {} }]));
-  const matter = { textContent: html.match(/class="matter"[^>]*>([\s\S]*?)<\/a>/)[1] };
-  const tasks = [...html.matchAll(/type="checkbox"/g)].map(() => ({}));
-  const document = {
-    documentElement: { hasAttribute: () => false },
-    getElementById: id => fields[id],
-    querySelector: () => matter,
-    querySelectorAll: () => tasks
-  };
-  const sessionStorage = { getItem: k => saved.get(k), setItem: (k, v) => saved.set(k, v) };
-  vm.runInNewContext(readFileSync("portal.js", "utf8"), { document, sessionStorage });
-  return { fields, matter, tasks };
-}
-
-test("case filter handles party, case ID, court and no matches", () => {
-  const { fields, matter } = dashboard();
-  for (const value of ["absent", "MEHTA", "42/2026", "guntur", ""]) {
-    fields.filter.oninput({ target: { value } });
-    assert.equal(matter.hidden, value === "absent");
-    assert.equal(fields.empty.hidden, !matter.hidden);
-  }
+test("empty database displays zero cases with no invented deadlines", () => {
+  assert.deepEqual(overview([], "2027-01-01"), { active:0, closed:0, hearings:[], matches:[] });
 });
 
-test("task count follows checks and survives navigation", () => {
-  const saved = new Map();
-  const { tasks, fields } = dashboard(saved);
-  assert.equal(fields.remaining.textContent, "03");
-  tasks[0].checked = true;
-  tasks[0].onchange();
-  assert.equal(dashboard(saved).fields.remaining.textContent, "02");
+test("only open upcoming hearings are counted, using India time", () => {
+  const today = indiaDate(new Date("2027-01-01T19:00:00Z"));
+  assert.equal(today, "2027-01-02");
+  const rows = ["2027-01-03", "2027-01-01", "2027-01-02", "2027-01-04", ""].map((hearing,i) =>
+    ({ hearing, title: "Title", reference: "Ref" + i, court: "Court", status: i === 3 ? "Closed" : "Active" }));
+  const data = overview(rows, today, "REF2");
+  assert.equal(data.active, 4);
+  assert.equal(data.closed, 1);
+  assert.deepEqual(data.matches, [rows[2]]);
+  assert.deepEqual(data.hearings, [rows[2], rows[0]]);
 });

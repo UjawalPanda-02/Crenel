@@ -1,7 +1,7 @@
 "use strict";
 
 const { DatabaseSync } = require("node:sqlite");
-const { mkdirSync } = require("node:fs");
+const { mkdirSync, existsSync } = require("node:fs");
 const { join } = require("node:path");
 
 const fields = "id,name,shared";
@@ -12,6 +12,10 @@ function sqlite(file) {
     CREATE TABLE IF NOT EXISTS vs_cases (
       id TEXT PRIMARY KEY, title TEXT NOT NULL, reference TEXT UNIQUE NOT NULL,
       court TEXT NOT NULL, hearing TEXT NOT NULL, status TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS vs_notebooks (
+      matter TEXT NOT NULL REFERENCES vs_cases(id), version INTEGER NOT NULL,
+      saved TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (matter, version)
     );
     CREATE TABLE IF NOT EXISTS vs_reviews (
       matter TEXT PRIMARY KEY REFERENCES vs_cases(id), payload TEXT NOT NULL
@@ -24,6 +28,19 @@ function sqlite(file) {
   const query = sql => db.prepare(sql);
   return {
     close: () => db.close(),
+    revisions: id => query("SELECT version,saved FROM vs_notebooks WHERE matter=? ORDER BY version DESC LIMIT 100").all(id),
+    notebook(id, version) {
+      const record = query("SELECT * FROM vs_notebooks WHERE matter=? AND version=?").get(id, version);
+      return record && { ...record, payload: JSON.parse(record.payload) };
+    },
+    append(record) {
+      try {
+        query("INSERT INTO vs_notebooks VALUES (?,?,?,?)").run(record.matter, record.version, record.saved, JSON.stringify(record.payload));
+      } catch (err) {
+        if (err.errcode === 1555 || err.errcode === 2067) err.status = 409;
+        throw err;
+      }
+    },
     review: id => JSON.parse(query("SELECT payload FROM vs_reviews WHERE matter=?").get(id)?.payload || "null"),
     saveReview: (id, payload) => query("INSERT INTO vs_reviews VALUES (?,?) ON CONFLICT(matter) DO UPDATE SET payload=excluded.payload")
       .run(id, JSON.stringify(payload)),
@@ -61,6 +78,9 @@ function supabase(url, key, request = fetch) {
   }
   return {
     close() {},
+    revisions: id => call("notebooks?select=version,saved&order=version.desc&limit=100&matter=eq." + id),
+    notebook: async (id, version) => (await call("notebooks?matter=eq." + id + "&version=eq." + version))[0],
+    append: record => call("notebooks", "POST", record),
     review: async id => (await call("reviews?select=payload&matter=eq." + id))[0]?.payload || null,
     saveReview: (matter, payload) => call("reviews", "POST", { matter, payload }),
     list: () => call("cases?order=reference.asc"),
@@ -73,12 +93,22 @@ function supabase(url, key, request = fetch) {
   };
 }
 
+function storageDirectory() {
+  if (process.env.VS_DATA_DIR) return process.env.VS_DATA_DIR;
+  const legacy = join(__dirname, ".local");
+  if (existsSync(join(legacy, "workspace.sqlite"))) return legacy;
+  const base = process.env.LOCALAPPDATA || join(require("node:os").homedir(), ".local", "share");
+  return join(base, "VakilSetu");
+}
+
 function openStore() {
   if (process.env.VS_STORAGE === "supabase") {
     return supabase(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
   }
-  const dir = join(__dirname, ".local");
+  if (process.env.VS_STORAGE && process.env.VS_STORAGE !== "sqlite") throw new Error("Unknown storage option");
+  const dir = storageDirectory();
+  console.log("Data directory:", dir);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   return sqlite(join(dir, "workspace.sqlite"));
 }
-module.exports = { sqlite, supabase, openStore };
+module.exports = { sqlite, supabase, openStore, storageDirectory };

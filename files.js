@@ -54,7 +54,7 @@ async function run(action, trigger) {
   } finally { if (trigger) trigger.disabled = false; }
 }
 
-async function view(file) {
+async function view(file, page = 1) {
   clearViewer();
   const current = generation;
   const blob = await (await request("/files/" + file.id)).blob();
@@ -62,7 +62,7 @@ async function view(file) {
   preview = URL.createObjectURL(blob);
   const frame = document.createElement("iframe");
   frame.title = file.name;
-  frame.src = preview;
+  frame.src = preview + "#page=" + page;
   const link = document.createElement("a");
   link.href = preview;
   link.download = file.name;
@@ -117,6 +117,7 @@ async function load(fill = true) {
     details.hidden = false;
   }
   renderFiles(row.files);
+  if (!client) await openNotebook(row.files, fill);
 }
 
 if (client) {
@@ -129,14 +130,14 @@ if (client) {
 } else {
   if (id) {
     details.hidden = true;
-    run(load);
+    // notebook.js starts loading once all record controls exist.
   }
   details.onsubmit = event => {
     event.preventDefault();
     run(async () => {
       const row = await (await request("", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(new FormData(details))) })).json();
-      if (!id) location.assign("record.html?id=" + row.id);
+      if (!id) location.replace("record.html?id=" + row.id);
       else {
         el("title").textContent = row.title;
         el("message").textContent = "Changes saved.";

@@ -53,7 +53,7 @@ async function setup(t) {
 test("private routes, source files and cross-origin posts are blocked", async t => {
   const { get, post, code } = await setup(t);
   assert.match(await (await get("/")).text(), /data-local/);
-  for (const page of ["dashboard.html", "case.html", "matter.js", "app.js"]) {
+  for (const page of ["dashboard.html", "notebook.js", "record.html", "brief.html"]) {
     assert.equal((await get("/" + page)).status, 303);
   }
   assert.equal((await get("/server.js")).status, 404);
@@ -65,10 +65,10 @@ test("code is single use and logout revokes the session", async t => {
   const login = await post("/login", code);
   assert.equal(login.headers.get("location"), "/dashboard.html");
   const cookie = login.headers.get("set-cookie").split(";")[0];
-  assert.equal((await get("/case.html", cookie)).status, 200);
+  assert.equal((await get("/record.html", cookie)).status, 200);
   assert.match((await post("/login", code)).headers.get("location"), /invalid/);
   await post("/logout", "", cookie);
-  assert.equal((await get("/case.html", cookie)).status, 303);
+  assert.equal((await get("/record.html", cookie)).status, 303);
 });
 
 test("failed attempts are throttled and sessions expire", async t => {

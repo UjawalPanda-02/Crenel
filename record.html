@@ -6,27 +6,29 @@
   <title>Case file · Vakil Setu</title>
   <link rel="stylesheet" href="portal.css">
   <script defer src="files.js"></script>
+  <script defer src="notebook.js"></script>
 </head>
 <body class="dashboard">
   <header><a class="brand" href="index.html"><svg width="40" height="34" viewBox="0 0 44 36" fill="none" stroke="#bc904d" stroke-width="2.4" aria-hidden="true"><path d="M2 27h40M5 27V7m34 0v20M5 9Q22 30 39 9M12 16v11m10-8v8m10-11v11M1 32h42"/></svg>Vakil Setu</a><a href="dashboard.html">← Dashboard</a></header>
   <main>
-    <small>Advocate · Fictional records only</small>
+    <small>Advocate workspace</small>
     <h1 id="title">New case</h1>
     <p id="message" role="status"></p>
+    <nav id="recordNav" hidden><a href="#details">Details</a><a href="#documents">Documents</a><a href="#book">Case notebook ↓</a></nav>
     <div class="columns dossier">
       <section class="card">
         <h2>Case details</h2>
         <form id="details" class="stack">
-          <label>Case title<input name="title" required maxlength="120" placeholder="Rao v. Mehta"></label>
-          <label>Case number<input name="reference" required maxlength="60" placeholder="OS 43/2026"></label>
-          <label>Court<input name="court" required maxlength="120" placeholder="Guntur Civil Court"></label>
+          <label>Case title<input name="title" required maxlength="120"></label>
+          <label>Case number<input name="reference" required maxlength="60"></label>
+          <label>Court<input name="court" required maxlength="120"></label>
           <label>Hearing date<input name="hearing" type="date"></label>
           <label>Status<select name="status"><option>Active</option><option>Closed</option></select></label>
           <button>Save case</button>
         </form>
         <section id="accessTools" hidden>
           <h3>Client access</h3>
-          <p>One case, read only. A new code replaces the previous code. Sign-out revokes access.</p>
+          <p>Shows the title, number, court, hearing, status and explicitly shared files. Notebook and lawyer feedback stay private. A new code replaces the previous code. Sign-out revokes access.</p>
           <button id="invite" class="outline">Issue 15-minute code</button>
           <button id="revoke" class="outline">Revoke</button>
           <output id="code"></output>
@@ -34,7 +36,7 @@
         </section>
       </section>
       <section class="card">
-        <div class="row spread"><h2>Case documents</h2><a hidden class="button" id="brief" href="brief.html">Prepare hearing →</a></div>
+        <div class="row spread"><h2 id="documents">Case documents</h2><a hidden class="button" id="brief" href="brief.html">Prepare hearing →</a></div>
         <p id="hint">Save this case before attaching documents.</p>
         <form hidden id="upload" class="stack">
           <input aria-label="Choose PDF" name="pdf" type="file" accept=".pdf,application/pdf" required>
@@ -45,6 +47,40 @@
         <a id="sources" hidden target="_blank" rel="noopener">View source manifest (JSON) ↗</a>
       </section>
     </div>
+    <section class="card" id="book" hidden>
+      <div class="row spread"><div><small>Private · Advocate only</small><h2>Case notebook</h2></div>
+        <select id="versions" aria-label="Saved versions"></select></div>
+      <p id="bookStatus" role="status"></p>
+      <form id="notebook" class="stack">
+        <fieldset id="entries">
+          <legend>Client intake</legend>
+          <div class="pair">
+            <label>Client name<input name="client" maxlength="200"></label>
+            <label>Contact details<input name="contact" maxlength="300"></label>
+            <label>Opposing parties<input name="opponent" maxlength="500"></label>
+            <label>Case background<textarea name="background"></textarea></label>
+          </div>
+          <div class="row spread"><h3>Chronology</h3><button class="outline" id="addEvent" type="button">+ Add event</button></div>
+          <p>Separate allegations from documented facts. Add a PDF and page number for a documented event.</p>
+          <div id="events"></div>
+          <h3>Hearing preparation</h3>
+          <div class="pair">
+            <label>Purpose of next hearing<textarea name="purpose"></textarea></label>
+            <label>Last hearing and order<textarea name="order"></textarea></label>
+            <label>Arguments to review<textarea name="arguments"></textarea></label>
+            <label>Opposing points and open questions<textarea name="risks"></textarea></label>
+            <label>Authorities checked by counsel<textarea name="authorities"></textarea></label>
+            <label>Directions and compliance<textarea name="directions"></textarea></label>
+            <label>Working notes from hearing preparation<textarea name="workingNotes"></textarea></label>
+          </div>
+          <div class="row spread"><h3>Follow-up tasks</h3><button id="addTask" class="outline" type="button">+ Add task</button></div>
+          <div id="tasks"></div>
+        </fieldset>
+        <div class="row bookActions"><button id="saveBook">Save notebook</button>
+        <button id="exportBook" type="button" class="outline">Export hearing notes ↓</button>
+        <span id="result" role="status"></span></div>
+      </form>
+    </section>
   </main>
 </body>
 </html>

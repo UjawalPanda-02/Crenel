@@ -155,7 +155,7 @@ test("brief rejects client access and uncached files", async t => {
 test("real PDF upload, extraction, summary, timeline, question and isolation", { skip: !process.env.VS_PYTHON }, async t => {
   const { advocate, create } = await setup(t);
   const path = await create(), other = await create("CS 4");
-  const file = await advocate(path + "/files", require("./demo").demoPdf());
+  const file = await advocate(path + "/files", require("./pdf-fixture").demoPdf());
   const fid = file.data.id;
   const result = await advocate(path + "/files/" + fid + "/extract", {});
   assert.equal(result.status, 200);
@@ -170,39 +170,29 @@ test("real PDF upload, extraction, summary, timeline, question and isolation", {
   assert.equal(answer.data.quotes[0].page, 2);
   assert.equal((await advocate(path + "/sources")).data.sources[0].pages.length, 2);
 });
-test("guided review works without Python and updates its evidence after adding the receipt", async t => {
-  const { advocate, create, request } = await setup(t);
-  const demo = await advocate("/demo", {});
-  assert.equal(demo.status, 201);
-  const path = "/" + demo.data.id;
-  const files = (await advocate(path)).data.files;
-  assert.equal(files.length, 3);
-  const ids = files.filter(f => f.name !== "Receipt.pdf").map(f => f.id);
-  for (const file of files) {
-    const read = await advocate(path + "/files/" + file.id + "/extract", {});
-    assert.equal(read.data.pages[0].method, "sample");
-    assert.equal(file.shared, 0);
-  }
-  const { review } = (await advocate(path + "/brief", { ids })).data;
-  assert.deepEqual(review.missing, ["Receipt"]);
-  assert.equal(review.conflicts[0].difference, 5000000);
-  assert.equal(review.conflicts[0].entries.length, 2);
-  assert.ok(review.links.some(link => link.label === "Topic · Advance" && link.sources.length === 2));
-  const saved = { ids, checks: [true, true, false, false], rating: "Useful", feedback: "Private feedback" };
-  assert.equal((await advocate(path + "/review", saved)).status, 200);
-  const baseline = (await advocate(path + "/review")).data;
-  assert.deepEqual(baseline.checks, saved.checks);
-  assert.equal(baseline.feedback, saved.feedback);
-  const full = (await advocate(path + "/brief", { ids: files.map(f => f.id) })).data.review;
-  assert.equal(full.conflicts[0].entries.length, 3);
-  assert.deepEqual(full.missing, []);
-  assert.match(require("./review").compareBundles(baseline, full.files), /Added to review: Receipt.pdf/);
-  assert.equal((await advocate(path + "/review", { ...saved, rating: "bad" })).status, 400);
-  const other = await create("other");
-  assert.equal((await advocate(other + "/review", saved)).status, 409);
-  assert.equal((await advocate(other + "/review")).data, null);
-  const token = (await advocate(path + "/invite", {})).data.code;
-  assert.equal((await request("/api/client/review", { token })).status, 404);
-  assert.equal((await request("/api/cases" + path + "/review", { token })).status, 401);
-  assert.ok(!JSON.stringify((await request("/api/client", { token })).data).includes(saved.feedback));
+
+test("private case history preserves versions and rejects stale saves, invalid sources and client access", async t => {
+  const { advocate, request, create } = await setup(t);
+  assert.deepEqual((await advocate("")).data, []);
+  assert.equal((await advocate("/demo", {})).status, 404);
+  const a = await create(), b = await create("CS 3");
+  const uploaded = await advocate(a + "/files", pdf);
+  const path = a + "/notebook";
+  const record = { version: 0, workingNotes:"Keep this", client: "Owner", purpose: "Review",
+    tasks: [{task: "Review file", done:false, due:"2027-01-30"}],
+    events: [{date:"2026-01-05", kind:"Document", fact:"Source", status:"Approved", file:uploaded.data.id, page:1}] };
+  assert.equal((await advocate(path, record)).status, 201);
+  assert.equal((await advocate(path, record)).status, 409);
+  assert.equal((await advocate(b + "/notebook", record)).status, 400);
+  assert.equal((await advocate(path, {...record, version:1, purpose:"Revised"})).status, 201);
+  assert.equal((await advocate(path + "/1")).data.record.payload.purpose, "Review");
+  const current = (await advocate(path)).data;
+  assert.equal(current.record.payload.purpose, "Revised");
+  assert.equal(current.record.payload.workingNotes, "Keep this");
+  assert.equal(current.revisions.length, 2);
+  assert.equal((await advocate(b + "/notebook")).data.record, null);
+  const token = (await advocate(a + "/invite", {})).data.code;
+  assert.equal((await request("/api/client/notebook", { token })).status, 404);
+  assert.equal((await request("/api/cases" + path, { token })).status, 401);
+  assert.ok(!JSON.stringify((await request("/api/client", { token })).data).includes("Owner"));
 });
