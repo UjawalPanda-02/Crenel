@@ -21,6 +21,7 @@ test("brief view builds, displays citations, asks, then clears stale answers on 
     fetch: async path => {
       if (path === "/api/cases/demo") return Response.json({ title: "Test", court: "High Court",
         files: [{ name: "one.pdf", id: "doc" }] });
+      if (path.endsWith("/notebook")) return Response.json({ latest:0, record:null });
       if (path.endsWith("/review")) return Response.json(null);
       if (path.endsWith("/doc/extract")) return Response.json({ total: 1,
         pages: [{ readable: true, number: 1, method: "text" }] });

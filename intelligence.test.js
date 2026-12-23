@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { analyse, rupees } = require("./intelligence");
 const { compareBundles } = require("./review");
-const { samples } = require("./demo");
+
 
 test("compares Indian grouping, decimals and Telugu numerals in paise", () => {
   assert.deepEqual(rupees("INR 1,50,000.25 or ₹౧,౫౦,౦౦౦.౨౫"), [15000025]);
@@ -27,12 +27,4 @@ test("review snapshots compare file identities even for equal filenames", () => 
   assert.match(delta, /Added/);
   assert.match(delta, /Left out/);
   assert.match(compareBundles({ files:[a,b] }, [b,a]), /Same documents/);
-});
-
-test("guided PDF contents agree with the built-in preview", { skip: !process.env.VS_PYTHON }, async () => {
-  for (const sample of samples) {
-    const pdf = await require("./processor").extract(Buffer.from(sample.data, "base64"), false);
-    assert.equal(pdf.total, 1);
-    assert.equal(pdf.pages[0].text.replace(/\s+/g, " "), sample.text.replace(/\s+/g, " "));
-  }
 });

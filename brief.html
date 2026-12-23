@@ -14,14 +14,10 @@
     <small>Advocate only · Draft for verification</small>
     <h1 id="title">Hearing preparation</h1>
     <p id="meta"></p>
-    <div hidden class="tour" id="guide">
-      <div><small>Guided demo · Built-in text</small><h2>Compare the agreement and the statement</h2>
-      <p>Prepare the brief, open both amounts, then save the review. Select Receipt.pdf and prepare again to see what changed.</p></div>
-    </div>
     <div class="columns prep">
       <aside class="card">
         <h2>Case bundle</h2>
-        <p>Choose up to eight trusted sample PDFs. Review incomplete scans before using any result.</p>
+        <p>Choose up to eight trusted PDFs. Review incomplete scans before using any result.</p>
         <div id="bundle"></div>
         <label><input id="scan" type="checkbox">Try OCR on every page</label>
         <button id="build" disabled>Prepare brief</button>
@@ -44,12 +40,14 @@
           <hr>
         </section>
         <h3>Hearing notes</h3>
-        <p>Editable prompts for the demo. Confirm the actual requirements with counsel.</p>
+        <p>Editable preparation prompts. Confirm the actual requirements with counsel.</p>
         <label for="court">Court level</label>
         <select id="court"><option>District court</option><option>High Court</option><option>Supreme Court</option></select>
-        <textarea id="notes" aria-label="Preparation notes" rows="9"></textarea>
+        <textarea maxlength="6000" id="notes" aria-label="Preparation notes" rows="9"></textarea>
+        <button class="outline" id="saveNotes" disabled>Save working notes</button>
+        <p id="notesStatus" role="status"></p>
         <button class="outline" id="download" disabled>Export draft ↓</button>
-        <p>Notes stay on this page until you export. Leaving clears them.</p>
+        <p>Saving replaces the working notes in the latest notebook version. Earlier versions stay available.</p>
       </aside>
       <section class="card">
         <section id="intel" hidden>
@@ -74,7 +72,8 @@
         <div id="answers" aria-live="polite"></div>
         <h3>Summary excerpts</h3>
         <div id="summary"></div>
-        <h3>Dates to verify</h3>
+        <h3>Approved chronology</h3><div id="approved"></div>
+        <h3>Dates to verify</h3><p>Add a dated passage to the notebook as pending. Review and approve it there.</p>
         <div id="dates"></div>
       </section>
     </div>

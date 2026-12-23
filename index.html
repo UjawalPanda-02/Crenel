@@ -1,45 +1,28 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Litigation workspace · Vakil Setu</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in · Vakil Setu</title>
   <link rel="stylesheet" href="portal.css">
   <script defer src="portal.js"></script>
 </head>
 <body>
-  <header><a class="brand" href="index.html"><svg width="40" height="34" viewBox="0 0 44 36" fill="none" stroke="#bc904d" stroke-width="2.4" aria-hidden="true"><path d="M2 27h40M5 27V7m34 0v20M5 9Q22 30 39 9M12 16v11m10-8v8m10-11v11M1 32h42"/></svg>Vakil Setu</a><a class="outline" href="#access">Open workspace ↗</a></header>
-  <main>
-    <section class="hero">
-      <div>
-        <small>For litigation teams in India</small>
-        <h1>Every fact,<br>back to <em>its source.</em></h1>
-        <p>Follow a case from the next hearing to the exact line in a Telugu receipt or an English agreement.</p>
-        <a class="button" href="#access">Explore the workspace &nbsp; →</a>
-      </div>
-      <div class="scene">
-        <div class="paper">
-          <small>Rao v. Mehta &nbsp; / &nbsp; 04</small>
-          <h2>Agreement for sale</h2>
-          <p>The seller acknowledges receipt of <mark>₹2,00,000 as an advance</mark> on 12 February 2026.</p>
-          <div class="lines"></div>
-        </div>
-        <div class="flag"><small>Review needed</small><h3>₹50,000 difference</h3>3 linked sources</div>
-      </div>
+  <header><a class="brand" href="index.html"><svg width="40" height="34" viewBox="0 0 44 36" fill="none" stroke="#bc904d" stroke-width="2.4" aria-hidden="true"><path d="M2 27h40M5 27V7m34 0v20M5 9Q22 30 39 9M12 16v11m10-8v8m10-11v11M1 32h42"/></svg>Vakil Setu</a><a class="outline" href="client.html">Client access →</a></header>
+  <main class="entrance">
+    <section>
+      <small>Litigation workspace</small>
+      <h1>From first meeting<br>to <em>next hearing.</em></h1>
+      <p>Keep case documents, evidence and hearing notes together. Review the record before each appearance and pick up where you left off.</p>
     </section>
-    <section id="access" class="strip">
-      <div><small>Interactive prototype</small><h2>Try a fictional case</h2>
-        <p>Compare payment amounts, follow the timeline and export a hearing draft. Use fictional data only.</p></div>
-      <div id="entry">
-        <a class="button" id="preview" href="dashboard.html">Open demo dashboard →</a>
-        <form hidden id="signin" action="/login" method="post">
-          <a href="client.html">Client access →</a><br><label for="code">Advocate sign-in</label>
-          <p>Enter the one-time code from the local server terminal.</p>
-          <div class="row"><input id="code" name="code" required autocomplete="one-time-code" maxlength="32" placeholder="Access code">
-          <button>Sign in →</button></div>
-          <p id="notice" role="status"></p>
-        </form>
-      </div>
+    <section class="card">
+      <h2>Advocate sign-in</h2>
+      <p id="offline">Start Vakil Setu with start.cmd, then open <a href="http://127.0.0.1:8418">the local website</a>.</p>
+      <form hidden id="signin" action="/login" method="post" class="stack">
+        <p>Use the latest one-time code shown in the server window.</p>
+        <label>Access code<input type="password" name="code" required autocomplete="one-time-code" maxlength="32"></label>
+        <button>Open workspace →</button>
+        <p id="notice" role="status"></p>
+      </form>
     </section>
   </main>
 </body>

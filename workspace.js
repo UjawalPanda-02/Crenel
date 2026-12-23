@@ -3,7 +3,7 @@
 const { randomUUID, randomBytes } = require("node:crypto");
 const { extract, selectEvidence } = require("./processor");
 const { passages, shortlist, timeline } = require("./evidence");
-const { samples } = require("./demo");
+const { validateNotebook } = require("./ledger");
 const { analyse } = require("./intelligence");
 const maximum = 5 * 1024 * 1024;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -56,15 +56,6 @@ function workspace(store, now) {
     if (!get && !post) reject(405);
     if (client && parts.length !== 1 && !(parts.length === 3 && id === "files" && uuid.test(action))) reject(404);
     if (!client && resource !== "cases") reject(404);
-    if (!client && post && parts.length === 2 && id === "demo") {
-      const demo = { id: randomUUID(), title: "Iyer v. Nair", court: "Guntur · District court",
-        reference: "DEMO-" + randomUUID().slice(0, 8).toUpperCase(), hearing: "", status: "Active" };
-      await store.save(demo, false);
-      for (const { name, data } of samples) {
-        await store.add({ id: randomUUID(), matter: demo.id, name, data, shared: 0 });
-      }
-      return json(demo, 201);
-    }
     const mid = client ? grant.id : id;
     if (parts.length === 1 && !client && get) return json(await store.list());
     if (mid !== undefined && !uuid.test(mid)) reject(404);
@@ -87,6 +78,27 @@ function workspace(store, now) {
       if (action === "sources") return json(sourceManifest(matter, files, cache));
       if (client) return json({ ...matter, remainingMs: grant.until - now(), files: files.filter(f => f.shared === 1) });
       return json({ ...matter, files });
+    }
+    if (!client && action === "notebook" && parts.length <= 4) {
+      if (fid !== undefined && (!get || !/^[1-9][0-9]{0,8}$/.test(fid))) reject(400);
+      const revisions = await store.revisions(mid);
+      const latest = revisions[0]?.version ?? 0;
+      if (get) {
+        const version = fid ? Number(fid) : latest;
+        const record = version ? await store.notebook(mid, version) : null;
+        if (!allowed()) reject(401);
+        if (version && !record) reject(404);
+        return json({ latest, revisions, record });
+      }
+      const bytes = await read(req, 512 * 1024);
+      let input;
+      try { input = JSON.parse(bytes.toString()); } catch { reject(400); }
+      const payload = validateNotebook(input, await store.files(mid));
+      if (!allowed()) reject(401);
+      if (input.version !== latest) reject(409);
+      const record = { matter: mid, version: latest + 1, saved: new Date(now()).toISOString(), payload };
+      await store.append(record);
+      return json({ latest: record.version, revisions: [{version: record.version, saved: record.saved}, ...revisions].slice(0, 100), record }, 201);
     }
     if (!client && parts.length === 3 && action === "review") {
       if (get) {
@@ -170,11 +182,7 @@ function workspace(store, now) {
         Buffer.from(file.data, "base64"));
     }
     if (post && parts.length === 5 && ["extract", "scan"].includes(operation)) {
-      // Only byte-identical built-in samples have a known-text preview.
-      const sample = operation === "extract" && samples.find(ex => ex.data === file.data);
-      const result = sample
-        ? { total: 1, pages: [{ number: 1, method: "sample", text: sample.text }] }
-        : await extract(Buffer.from(file.data, "base64"), operation === "scan");
+      const result = await extract(Buffer.from(file.data, "base64"), operation === "scan");
       if (!allowed()) reject(401);
       cache.delete(fid);
       if (cache.size >= 8) cache.delete(cache.keys().next().value);

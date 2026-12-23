@@ -8,8 +8,7 @@ if errorlevel 1 (
   exit /b 1
 )
 if exist ".venv\Scripts\python.exe" set "VS_PYTHON=%CD%\.venv\Scripts\python.exe"
-set "VS_STORAGE=sqlite"
-set "VS_MODEL="
+
 echo Open the address printed below in your browser. Leave this window open.
 node server.js
 if errorlevel 1 pause

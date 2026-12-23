@@ -6,7 +6,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const publicFiles = ["index.html", "portal.css", "portal.js", "client.html", "files.js"];
-const privateFiles = ["case.html", "dashboard.html", "style.css", "matter.js", "app.js", "record.html", "dashboard.js", "brief.html", "brief.js", "review.js"];
+const privateFiles = ["dashboard.html", "notebook.js", "record.html", "dashboard.js", "brief.html", "brief.js", "review.js"];
 const types = { html: "text/html", js: "text/javascript", css: "text/css" };
 const lifetime = 1800;
 
@@ -25,6 +25,7 @@ function createPortal(showCode, now = Date.now, store = require("./store").sqlit
 
   return http.createServer(async (req, res) => {
     const host = "127.0.0.1:" + req.socket.localPort;
+    res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Security-Policy", "default-src 'self'; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");

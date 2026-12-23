@@ -1,4 +1,4 @@
-"""Read a single trusted demonstration PDF from stdin. Return one JSON result."""
+"""Read a single trusted PDF from stdin. Return one JSON result."""
 import io
 import json
 import math

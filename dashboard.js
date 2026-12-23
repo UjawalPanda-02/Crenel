@@ -1,51 +1,49 @@
 "use strict";
 
-if (document.documentElement.hasAttribute("data-local")) {
-  const list = document.getElementById("records");
-  const filter = document.getElementById("filter");
-  const notice = document.getElementById("recordsNotice");
-  document.getElementById("new").hidden = false;
-  document.getElementById("tour").hidden = false;
-  const start = document.getElementById("tryDemo");
-  start.onclick = async () => {
-    start.disabled = true;
-    try {
-      const response = await fetch("/api/cases/demo", { method: "POST" });
-      if (!response.ok) throw new Error();
-      const demo = await response.json();
-      location.assign("brief.html?guided=1&id=" + demo.id);
-    } catch {
-      start.disabled = false;
-      notice.textContent = "Could not create the demo. Check storage and sign in again.";
-    }
-  };
-  notice.textContent = "Loading cases…";
-  function search() {
-    const term = filter.value.trim().toLowerCase();
-    const cards = [...document.querySelectorAll(".matter")];
-    for (const card of cards) card.hidden = !card.textContent.toLowerCase().includes(term);
-    document.getElementById("empty").hidden = cards.some(card => !card.hidden);
+function overview(rows, today, term = "") {
+  const active = rows.filter(row => row.status === "Active");
+  const hearings = active.filter(row => row.hearing && row.hearing >= today)
+    .sort((a, b) => a.hearing.localeCompare(b.hearing));
+  const matches = rows.filter(row => [row.title, row.reference, row.court, row.status]
+    .some(text => text.toLowerCase().includes(term.trim().toLowerCase())));
+  return { active: active.length, closed: rows.length - active.length, hearings, matches };
+}
+function indiaDate(now) {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(now);
+}
+if (typeof module !== "undefined") module.exports = { overview, indiaDate };
+else {
+  const get = id => document.getElementById(id);
+  function link(row, hearing) {
+    const card = document.createElement("a");
+    card.className = "matter";
+    card.href = "record.html?id=" + encodeURIComponent(row.id);
+    const heading = document.createElement("small");
+    heading.textContent = hearing ? new Date(row.hearing + "T00:00:00Z").toLocaleDateString("en-IN",
+      { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "long", year: "numeric" })
+      : row.reference + " · " + row.status;
+    const title = document.createElement("h2");
+    title.textContent = row.title;
+    card.append(heading, title, document.createTextNode(row.court + " →"));
+    return card;
   }
-  filter.oninput = search;
   fetch("/api/cases").then(async response => {
+    if (response.status === 401) return location.replace("/?status=expired");
     if (!response.ok) throw new Error();
-    const cases = await response.json();
-    const active = cases.filter(row => row.status === "Active");
-    document.getElementById("active").textContent = String(active.length + 1).padStart(2, "0");
-    document.getElementById("hearings").textContent = String(active.filter(row => row.hearing).length + 1).padStart(2, "0");
-    for (const row of cases) {
-      const link = document.createElement("a");
-      link.href = "record.html?id=" + row.id;
-      link.className = "matter";
-      for (const [tag, text] of [["small", row.reference + " · " + row.status], ["h2", row.title],
-        ["p", row.court + (row.hearing ? " · " + row.hearing : "")], ["b", "Open case →"]]) {
-        const child = document.createElement(tag);
-        child.textContent = text;
-        link.append(child);
-      }
-      list.append(link);
+    const rows = await response.json();
+    function render() {
+      const view = overview(rows, indiaDate(new Date()), get("filter").value);
+      get("active").textContent = view.active;
+      get("closed").textContent = view.closed;
+      get("hearings").textContent = view.hearings.length;
+      get("records").replaceChildren(...view.matches.map(row => link(row, false)));
+      get("calendar").replaceChildren(...view.hearings.map(row => link(row, true)));
+      if (!view.hearings.length) get("calendar").textContent = "No upcoming hearings scheduled.";
+      get("notice").textContent = !rows.length ? "Choose New case to start your case register."
+        : !view.matches.length ? "No matching cases." : "";
     }
-    notice.textContent = "Includes one built-in example. Use fictional records only.";
-    search();
-  }).catch(() => { notice.textContent = "Cases unavailable. Check storage or sign in again."; });
+    get("filter").oninput = render;
+    render();
+  }).catch(() => { get("notice").textContent = "Could not load cases. Check the server and reload."; });
+  window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 }

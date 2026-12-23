@@ -12,3 +12,11 @@ coverage/
 .venv/
 __pycache__/
 *.pyc
+*.sqlite-shm
+*.sqlite-wal
+*.db
+backups/
+*.docx
+*.doc
+*.xlsx
+*.csv

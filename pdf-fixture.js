@@ -32,11 +32,4 @@ const examples = [
 
 function demoPdf() { return makePdf(examples.slice(0, 2)); }
 
-const samples = examples.map(([title, text]) => ({
-  name: title.split(" |")[0] + ".pdf",
-  data: makePdf([[title, text]]).toString("base64"),
-  text: title + "\n" + text
-}));
-
-if (require.main === module) require("node:fs").writeFileSync("fictional-bundle.pdf", demoPdf(), { flag: "wx" });
-module.exports = { demoPdf, samples };
+module.exports = { demoPdf };
