@@ -3,6 +3,8 @@
 const { randomUUID, randomBytes } = require("node:crypto");
 const { extract, selectEvidence } = require("./processor");
 const { passages, shortlist, timeline } = require("./evidence");
+const { samples } = require("./demo");
+const { analyse } = require("./intelligence");
 const maximum = 5 * 1024 * 1024;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 function reject(status) { throw Object.assign(new Error("Invalid request"), { status }); }
@@ -54,6 +56,15 @@ function workspace(store, now) {
     if (!get && !post) reject(405);
     if (client && parts.length !== 1 && !(parts.length === 3 && id === "files" && uuid.test(action))) reject(404);
     if (!client && resource !== "cases") reject(404);
+    if (!client && post && parts.length === 2 && id === "demo") {
+      const demo = { id: randomUUID(), title: "Iyer v. Nair", court: "Guntur · District court",
+        reference: "DEMO-" + randomUUID().slice(0, 8).toUpperCase(), hearing: "", status: "Active" };
+      await store.save(demo, false);
+      for (const { name, data } of samples) {
+        await store.add({ id: randomUUID(), matter: demo.id, name, data, shared: 0 });
+      }
+      return json(demo, 201);
+    }
     const mid = client ? grant.id : id;
     if (parts.length === 1 && !client && get) return json(await store.list());
     if (mid !== undefined && !uuid.test(mid)) reject(404);
@@ -77,6 +88,32 @@ function workspace(store, now) {
       if (client) return json({ ...matter, remainingMs: grant.until - now(), files: files.filter(f => f.shared === 1) });
       return json({ ...matter, files });
     }
+    if (!client && parts.length === 3 && action === "review") {
+      if (get) {
+        const previous = await store.review(mid);
+        if (!allowed()) reject(401);
+        return json(previous);
+      }
+      const bytes = await read(req, 8192);
+      let input;
+      try { input = JSON.parse(bytes.toString()); } catch { reject(400); }
+      if (!Array.isArray(input?.ids) || !input.ids.length || input.ids.length > 8 ||
+          new Set(input.ids).size !== input.ids.length ||
+          !Array.isArray(input.checks) || input.checks.length !== 4 || input.checks.some(v => typeof v !== "boolean") ||
+          !["", "Useful", "Needs work", "Incorrect"].includes(input.rating) ||
+          typeof input.feedback !== "string" || input.feedback.length > 800) reject(400);
+      const files = await store.files(mid);
+      const selected = input.ids.map(key => {
+        const source = files.find(f => f.id === key);
+        if (!source || cache.get(key)?.matter !== mid) reject(409);
+        return { id: source.id, name: source.name };
+      });
+      if (!allowed()) reject(401);
+      const snapshot = { files: selected, checks: input.checks, rating: input.rating,
+        feedback: input.feedback, saved: new Date(now()).toISOString() };
+      await store.saveReview(mid, snapshot);
+      return json(snapshot);
+    }
     if (post && parts.length === 3 && action === "brief") {
       const input = await read(req, 4096);
       let body;
@@ -96,6 +133,7 @@ function workspace(store, now) {
       if (!allowed()) reject(401);
       const events = question ? [] : timeline(rows);
       return json({
+        review: question ? undefined : analyse(rows, docs),
         mode: selected ? "model" : "local",
         quotes: selected || ranked.slice(0, 5),
         timeline: events.slice(0, 150), totalEvents: events.length
@@ -132,7 +170,11 @@ function workspace(store, now) {
         Buffer.from(file.data, "base64"));
     }
     if (post && parts.length === 5 && ["extract", "scan"].includes(operation)) {
-      const result = await extract(Buffer.from(file.data, "base64"), operation === "scan");
+      // Only byte-identical built-in samples have a known-text preview.
+      const sample = operation === "extract" && samples.find(ex => ex.data === file.data);
+      const result = sample
+        ? { total: 1, pages: [{ number: 1, method: "sample", text: sample.text }] }
+        : await extract(Buffer.from(file.data, "base64"), operation === "scan");
       if (!allowed()) reject(401);
       cache.delete(fid);
       if (cache.size >= 8) cache.delete(cache.keys().next().value);

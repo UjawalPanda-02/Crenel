@@ -6,7 +6,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const publicFiles = ["index.html", "portal.css", "portal.js", "client.html", "files.js"];
-const privateFiles = ["case.html", "dashboard.html", "style.css", "matter.js", "app.js", "record.html", "dashboard.js", "brief.html", "brief.js"];
+const privateFiles = ["case.html", "dashboard.html", "style.css", "matter.js", "app.js", "record.html", "dashboard.js", "brief.html", "brief.js", "review.js"];
 const types = { html: "text/html", js: "text/javascript", css: "text/css" };
 const lifetime = 1800;
 
