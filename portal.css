@@ -1,0 +1,63 @@
+* { box-sizing:border-box }
+:root { --ink:#102941; --gold:#906429; --rule:#dddcd5 }
+body { margin:0; background:#faf9f5; color:var(--ink); font:16px/1.55 system-ui,sans-serif }
+header,main { width:min(1160px,90%); margin:auto }
+header,.brand,.row { display:flex; align-items:center; gap:12px }
+header { height:88px; border-bottom:1px solid var(--rule) }
+.brand { margin-right:auto; font:28px Georgia,serif }
+a { text-decoration:none; color:inherit }
+button,.button,.outline { display:inline-block; cursor:pointer; font:600 15px system-ui; padding:15px 21px; border-radius:8px; background:var(--ink); color:white; border:1px solid var(--ink) }
+.outline { background:transparent; color:var(--ink); padding:10px 16px }
+button:hover,.button:hover,.outline:hover { background:#285170; color:white }
+:focus-visible { outline:3px solid #bc904d; outline-offset:3px }
+.hero,.strip,.columns,.summary { display:grid; gap:5%; align-items:center; grid-template-columns:1.12fr 1fr }
+.hero { padding:6% 0 }
+small { font:700 11px/1.6 system-ui; color:var(--gold); text-transform:uppercase; letter-spacing:1.6px }
+h1,h2,h3,strong { font:normal 32px/1.1 Georgia,serif; margin:12px 0 }
+h1 { font-size:clamp(44px,5.5vw,80px); letter-spacing:-.045em }
+em { color:var(--gold) }
+p { color:#506073; margin:12px 0 }
+.hero p { font-size:18px; max-width:440px; margin:24px 0 32px }
+.scene { padding:13% 15% 22% 10%; position:relative; border-radius:22px; background:repeating-radial-gradient(circle at 100% 0,transparent 0 18px,#ffffff12 19px 20px),#102941 }
+.paper,.flag,.card { background:white; border-radius:12px; padding:8%; box-shadow:0 18px 50px #081c301c }
+.paper { transform:rotate(-4deg); font-family:Georgia,serif }
+.paper p { margin:16px 0; color:#253749 }
+mark { background:#fae2aa }
+.lines { height:40px; background:repeating-linear-gradient(#e8ebed 0 3px,transparent 3px 14px) }
+.flag { position:absolute; bottom:7%; right:6%; padding:18px 24px; font-size:14px; border-left:5px solid #c79c55 }
+h3 { font:600 19px system-ui; margin:4px 0 }
+.strip { padding:32px 4%; background:#efece3; border-radius:15px; margin-bottom:50px }
+#entry { justify-self:center }
+input:not([type=checkbox]) { min-width:0; width:100%; border:1px solid #bec8d1; border-radius:8px; padding:14px; font:inherit }
+.row button { white-space:nowrap }
+#notice { color:#893523 }
+.dashboard { background:#f2f5f7 }
+.dashboard header span,#storage { font-size:13px; color:#526175 }
+.dashboard main { padding:40px 0 }
+.dashboard h1 { font-size:48px }
+.summary { background:var(--ink); color:white; border-radius:16px; padding:26px 4%; margin:28px 0; grid-template-columns:repeat(3,1fr) }
+.summary small { color:#ebcb90 }
+strong { display:block; margin-bottom:0 }
+.columns { gap:24px; align-items:stretch }
+.card { box-shadow:none; border:1px solid #dee4eb; padding:28px }
+.card h2 { font-size:26px; margin:0 0 18px }
+.matter { display:block; padding:22px; background:#f7f6f1; margin-top:18px; border-radius:10px }
+.matter:hover { background:#f3ebda }
+.matter h2 { margin:10px 0 }
+.card label { display:flex; gap:12px; padding:14px 0; border-top:1px solid var(--rule); cursor:pointer }
+.card label:has(:checked) { text-decoration:line-through; color:#526175 }
+input[type=checkbox] { width:18px; height:18px; accent-color:#196450 }
+@media(max-width:800px) {
+  .hero,.columns,.strip { grid-template-columns:1fr; gap:26px }
+  .hero { padding:40px 0 }
+  .scene { padding-bottom:105px }
+  .brand { font-size:22px; gap:6px }
+  .outline { font-size:13px; padding:10px }
+  .dashboard header span { display:none }
+  .summary small { font-size:10px; letter-spacing:0 }
+  .summary { align-items:start; gap:10px }
+  .card { padding:18px }
+  #entry { justify-self:start; min-width:0 }
+  .row { flex-wrap:wrap }
+}
+[hidden] { display:none !important }

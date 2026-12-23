@@ -38,7 +38,7 @@ test("review and timeline open sources and preserve the review decision", () => 
     focus() { this.focused = true; }
   }
   const read = name => readFileSync(name, "utf8");
-  const ids = [...read("index.html").matchAll(/ id="([^"]+)"/g)];
+  const ids = [...read("case.html").matchAll(/ id="([^"]+)"/g)];
   const ui = Object.fromEntries(ids.map(match => [match[1], new Element()]));
   const document = { getElementById: id => ui[id], createElement: () => new Element() };
   vm.runInNewContext(read("matter.js") + "\n" + read("app.js"), { document });
