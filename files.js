@@ -110,6 +110,8 @@ async function load(fill = true) {
       details.elements.namedItem(field).value = row[field];
     }
     el("hint").textContent = "PDF only · 5 MiB maximum · Private until shared";
+    el("brief").href = "brief.html?id=" + encodeURIComponent(id);
+    el("brief").hidden = false;
     el("sources").href = base + "/sources";
     el("upload").hidden = el("accessTools").hidden = el("sources").hidden = false;
     details.hidden = false;

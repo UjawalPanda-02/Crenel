@@ -79,3 +79,20 @@ output { display:block; user-select:all; font-family:monospace; margin:10px 0 }
 #viewer,#files { margin:18px 0 }
 #message { font-weight:600; color:#814417 }
 @media(max-width:800px) { .dossier { grid-template-columns:minmax(0,1fr) } }
+.prep { grid-template-columns:minmax(270px,1fr) minmax(0,2fr); align-items:start }
+.prep p { font-size:14px }
+.prep hr { border:0; border-top:1px solid var(--rule); margin:24px 0 }
+.prep textarea,.prep select { width:100%; font:inherit; border:1px solid #ccd3da; border-radius:8px; padding:10px; margin-bottom:12px }
+.prep textarea { resize:vertical }
+.prep button:disabled { opacity:.55; cursor:default }
+.prep .quote { display:block; width:100%; text-align:left; margin:10px 0; background:#faf9f5; color:var(--ink); font:16px/1.55 Georgia,serif; border:1px solid var(--rule); overflow-wrap:anywhere }
+.prep .quote:hover { border-color:var(--gold); background:#fff4da }
+.quote small { display:block; letter-spacing:.5px; margin-bottom:6px }
+.prep #dates { max-height:550px; overflow:auto }
+.prep #answers { max-height:410px; overflow:auto }
+.prep h3 { margin-top:24px }
+#reader { width:min(1000px,94vw); border:none; border-radius:14px; color:var(--ink); overflow-wrap:anywhere }
+#reader::backdrop { background:#102941bb }
+#reader iframe { width:100%; height:60vh; border:0 }
+#reader strong { font-size:21px }
+@media(max-width:800px) { .prep { grid-template-columns:minmax(0,1fr) } }

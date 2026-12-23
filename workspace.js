@@ -1,6 +1,8 @@
 "use strict";
 
 const { randomUUID, randomBytes } = require("node:crypto");
+const { extract, selectEvidence } = require("./processor");
+const { passages, shortlist, timeline } = require("./evidence");
 const maximum = 5 * 1024 * 1024;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 function reject(status) { throw Object.assign(new Error("Invalid request"), { status }); }
@@ -27,15 +29,17 @@ function validate(input, id) {
     court: clean(input.court), hearing, status };
 }
 
-// The AI boundary exposes only a case-scoped source manifest. No external model call.
-function sourceManifest(matter, files) {
+// Extraction results belong to the active advocate session.
+function sourceManifest(matter, files, cache = new Map()) {
   return { caseId: matter.id, sources: files.map(({ id, name }) =>
-    ({ documentId: id, name, state: "awaiting-extraction", pages: [] })) };
+    ({ documentId: id, name, state: cache.has(id) ? "processed" : "awaiting-extraction",
+      pages: cache.get(id)?.pages.map(({ number, method }) => ({ number, method })) || [] })) };
 }
 
 function workspace(store, now) {
   const grants = new Map();
-  function revokeAll() { grants.clear(); }
+  const cache = new Map();
+  function revokeAll() { grants.clear(); cache.clear(); }
   async function route(req, path, valid, finish) {
     const json = (body, status = 200) => finish(status, { "Content-Type": "application/json" }, JSON.stringify(body));
     const parts = path.split("/").slice(2);
@@ -69,9 +73,33 @@ function workspace(store, now) {
     if (get && (client ? parts.length === 1 : parts.length === 2 || (parts.length === 3 && action === "sources"))) {
       const files = await store.files(mid);
       if (!allowed()) reject(401);
-      if (action === "sources") return json(sourceManifest(matter, files));
+      if (action === "sources") return json(sourceManifest(matter, files, cache));
       if (client) return json({ ...matter, remainingMs: grant.until - now(), files: files.filter(f => f.shared === 1) });
       return json({ ...matter, files });
+    }
+    if (post && parts.length === 3 && action === "brief") {
+      const input = await read(req, 4096);
+      let body;
+      try { body = JSON.parse(input); } catch { reject(400); }
+      if (!Array.isArray(body?.ids) || !body.ids.length || body.ids.length > 8 ||
+          new Set(body.ids).size !== body.ids.length) reject(400);
+      const docs = body.ids.map(key => {
+        const doc = cache.get(key);
+        if (!doc || doc.matter !== mid) reject(409);
+        return doc;
+      });
+      if (!allowed()) reject(401);
+      const question = body.question ? clean(body.question, 300) : "";
+      const rows = passages(docs);
+      const ranked = shortlist(rows, question);
+      const selected = await selectEvidence(ranked, question);
+      if (!allowed()) reject(401);
+      const events = question ? [] : timeline(rows);
+      return json({
+        mode: selected ? "model" : "local",
+        quotes: selected || ranked.slice(0, 5),
+        timeline: events.slice(0, 150), totalEvents: events.length
+      });
     }
     if (post && parts.length === 3 && ["invite", "revoke"].includes(action)) {
       if (!allowed()) reject(401);
@@ -102,6 +130,15 @@ function workspace(store, now) {
     if (get && parts.length === (client ? 3 : 4)) {
       return finish(200, { "Content-Type": "application/pdf", "Content-Disposition": "inline; filename=case.pdf" },
         Buffer.from(file.data, "base64"));
+    }
+    if (post && parts.length === 5 && ["extract", "scan"].includes(operation)) {
+      const result = await extract(Buffer.from(file.data, "base64"), operation === "scan");
+      if (!allowed()) reject(401);
+      cache.delete(fid);
+      if (cache.size >= 8) cache.delete(cache.keys().next().value);
+      cache.set(fid, { ...result, matter: mid, name: file.name, id: fid });
+      return json({ total: result.total, pages: result.pages.map(({ number, method, text, truncated }) =>
+        ({ number, method, readable: !!text, truncated })) });
     }
     if (post && parts.length === 5 && ["share", "hide"].includes(operation)) {
       await store.share(mid, fid, Number(operation === "share"));
