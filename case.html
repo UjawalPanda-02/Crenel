@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vakil Setu · Matter review</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="matter.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <svg width="43" height="36" viewBox="0 0 44 36" fill="none" stroke="#e3bb78" stroke-width="2" aria-hidden="true">
+    <path d="M2 27h40M5 27V7m34 0v20M5 9Q22 30 39 9M12 16v11m10-8v8m10-11v11M1 32h42"/>
+  </svg>
+  <strong>Vakil Setu</strong><span>Advocate workspace</span><a href="dashboard.html">← Dashboard</a>
+</header>
+<main>
+  <div class="heading">
+    <div><small>OS 42/2026 &nbsp; / &nbsp; Civil · Guntur</small><h1>Rao v. Mehta</h1></div>
+    <button id="export">Download review notes ↓</button>
+  </div>
+  <div class="grid">
+    <aside>
+      <h2>Case files</h2>
+      <input type="search" placeholder="Search case files" aria-label="Search case files" id="search">
+      <div id="files"></div>
+      <p>Search English or Telugu text within the sample pages.</p>
+    </aside>
+    <section>
+      <div class="bar"><h2>Document</h2><span id="page"></span></div>
+      <article tabindex="-1" id="reader" aria-live="polite"></article>
+    </section>
+    <aside>
+      <h2>Case review</h2>
+      <nav aria-label="Review mode">
+        <button id="flags">Discrepancy</button>
+        <button id="events">Timeline</button>
+      </nav>
+      <div id="review"></div>
+      <p>Prewritten examples. Review choices reset on refresh.</p>
+    </aside>
+  </div>
+</main>
+</body>
+</html>

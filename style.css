@@ -44,3 +44,5 @@ button span { margin-top:4px }
   header small { max-width:86px }
   article { padding:24px 16px }
 }
+header a { margin-left:auto; color:#f4d398; font-size:14px; text-decoration:none }
+header a:hover { text-decoration:underline }
