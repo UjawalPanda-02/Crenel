@@ -61,3 +61,21 @@ input[type=checkbox] { width:18px; height:18px; accent-color:#196450 }
   .row { flex-wrap:wrap }
 }
 [hidden] { display:none !important }
+.spread { justify-content:space-between; flex-wrap:wrap; margin-bottom:14px }
+.spread h2 { margin:0 }
+.dossier { grid-template-columns:minmax(270px,2fr) minmax(0,3fr); align-items:start }
+.stack label { display:grid; gap:5px; border:none; padding:6px 0; font-weight:600 }
+.stack input,.stack select { width:100%; padding:11px; background:white; border:1px solid var(--rule); border-radius:8px; font:inherit; font-weight:400 }
+.stack button { margin-top:12px }
+.card,.matter,output { overflow-wrap:anywhere; min-width:0 }
+#accessTools { border-top:1px solid var(--rule); margin-top:25px; padding-top:12px }
+#accessTools button { margin-bottom:8px }
+output { display:block; user-select:all; font-family:monospace; margin:10px 0 }
+.card a:not(.matter),#viewer a { text-decoration:underline }
+#files .row { flex-wrap:wrap; padding:14px 0; border-bottom:1px solid var(--rule) }
+#files button { min-width:0; overflow-wrap:anywhere }
+#files .outline { font-size:13px }
+#viewer iframe { width:100%; height:65vh; border:1px solid var(--rule) }
+#viewer,#files { margin:18px 0 }
+#message { font-weight:600; color:#814417 }
+@media(max-width:800px) { .dossier { grid-template-columns:minmax(0,1fr) } }

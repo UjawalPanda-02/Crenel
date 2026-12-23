@@ -5,12 +5,13 @@ const { randomBytes } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-const publicFiles = ["index.html", "portal.css", "portal.js"];
-const privateFiles = ["case.html", "dashboard.html", "style.css", "matter.js", "app.js"];
+const publicFiles = ["index.html", "portal.css", "portal.js", "client.html", "files.js"];
+const privateFiles = ["case.html", "dashboard.html", "style.css", "matter.js", "app.js", "record.html", "dashboard.js"];
 const types = { html: "text/html", js: "text/javascript", css: "text/css" };
 const lifetime = 1800;
 
-function createPortal(showCode, now = Date.now) {
+function createPortal(showCode, now = Date.now, store = require("./store").sqlite(":memory:")) {
+  const api = require("./workspace").workspace(store, now);
   const files = new Map([...publicFiles, ...privateFiles].map(name => {
     const text = readFileSync(join(__dirname, name), "utf8");
     return ["/" + name, text.replace('<html lang="en">', '<html lang="en" data-local>')];
@@ -26,7 +27,7 @@ function createPortal(showCode, now = Date.now) {
     const host = "127.0.0.1:" + req.socket.localPort;
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader("Content-Security-Policy", "default-src 'self'; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     function finish(status, headers = {}, body = "") {
       res.writeHead(status, headers);
       res.end(body);
@@ -40,10 +41,18 @@ function createPortal(showCode, now = Date.now) {
     const valid = () => session && expires > now() &&
       (req.headers.cookie || "").split(/; */).includes("vs=" + session);
 
+    if (path.startsWith("/api/")) {
+      if (req.method !== "GET" && req.headers.origin !== "http://" + host) return finish(403);
+      try { return await api.route(req, path, valid, finish); }
+      catch (err) {
+        const status = [400,401,404,405,409,413,415].includes(err.status) ? err.status : 500;
+        return finish(status);
+      }
+    }
     if (req.method === "POST") {
       if (req.headers.origin !== "http://" + host) return finish(403);
       if (path === "/logout") {
-        if (valid()) session = undefined;
+        if (valid()) { session = undefined; api.revokeAll(); }
         cookie("", 0);
         return redirect("/");
       }
@@ -67,6 +76,7 @@ function createPortal(showCode, now = Date.now) {
       }
       failures = 0;
       rotate();
+      api.revokeAll();
       session = randomBytes(32).toString("hex");
       expires = now() + lifetime * 1000;
       cookie(session, lifetime);
@@ -83,6 +93,6 @@ function createPortal(showCode, now = Date.now) {
 
 module.exports = { createPortal };
 if (require.main === module) {
-  createPortal(code => console.log("Next one-time code:", code))
+  createPortal(code => console.log("Next one-time code:", code), Date.now, require("./store").openStore())
     .listen(8418, "127.0.0.1", () => console.log("Open http://127.0.0.1:8418"));
 }

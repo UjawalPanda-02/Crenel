@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Case file · Vakil Setu</title>
+  <link rel="stylesheet" href="portal.css">
+  <script defer src="files.js"></script>
+</head>
+<body class="dashboard">
+  <header><a class="brand" href="index.html"><svg width="40" height="34" viewBox="0 0 44 36" fill="none" stroke="#bc904d" stroke-width="2.4" aria-hidden="true"><path d="M2 27h40M5 27V7m34 0v20M5 9Q22 30 39 9M12 16v11m10-8v8m10-11v11M1 32h42"/></svg>Vakil Setu</a><a href="dashboard.html">← Dashboard</a></header>
+  <main>
+    <small>Advocate · Fictional records only</small>
+    <h1 id="title">New case</h1>
+    <p id="message" role="status"></p>
+    <div class="columns dossier">
+      <section class="card">
+        <h2>Case details</h2>
+        <form id="details" class="stack">
+          <label>Case title<input name="title" required maxlength="120" placeholder="Rao v. Mehta"></label>
+          <label>Case number<input name="reference" required maxlength="60" placeholder="OS 43/2026"></label>
+          <label>Court<input name="court" required maxlength="120" placeholder="Guntur Civil Court"></label>
+          <label>Hearing date<input name="hearing" type="date"></label>
+          <label>Status<select name="status"><option>Active</option><option>Closed</option></select></label>
+          <button>Save case</button>
+        </form>
+        <section id="accessTools" hidden>
+          <h3>Client access</h3>
+          <p>One case, read only. A new code replaces the previous code. Sign-out revokes access.</p>
+          <button id="invite" class="outline">Issue 15-minute code</button>
+          <button id="revoke" class="outline">Revoke</button>
+          <output id="code"></output>
+          <a href="client.html" target="_blank" rel="noopener">Open client view ↗</a>
+        </section>
+      </section>
+      <section class="card">
+        <h2>Case documents</h2>
+        <p id="hint">Save this case before attaching documents.</p>
+        <form hidden id="upload" class="stack">
+          <input aria-label="Choose PDF" name="pdf" type="file" accept=".pdf,application/pdf" required>
+          <button>Add PDF</button>
+        </form>
+        <div id="files"></div>
+        <div id="viewer"></div>
+        <a id="sources" hidden target="_blank" rel="noopener">View source manifest (JSON) ↗</a>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

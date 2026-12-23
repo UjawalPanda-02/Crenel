@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Client dashboard · Vakil Setu</title>
+  <link rel="stylesheet" href="portal.css">
+  <script defer src="files.js"></script>
+</head>
+<body class="dashboard">
+  <header><a class="brand" href="index.html"><svg width="40" height="34" viewBox="0 0 44 36" fill="none" stroke="#bc904d" stroke-width="2.4" aria-hidden="true"><path d="M2 27h40M5 27V7m34 0v20M5 9Q22 30 39 9M12 16v11m10-8v8m10-11v11M1 32h42"/></svg>Vakil Setu</a><span>Read only</span></header>
+  <main>
+    <small>Client dashboard · Fictional records only</small>
+    <h1 id="title">Your case</h1>
+    <form method="post" id="entryForm" class="card stack">
+      <label>Temporary code from your advocate<input required type="password" name="token" autocomplete="off" maxlength="48"></label>
+      <button>Open case →</button>
+    </form>
+    <p id="message" role="status"></p>
+    <section hidden id="summary" class="card">
+      <div class="row spread"><h2 id="info"></h2><button id="exit" class="outline">Exit</button></div>
+      <p id="date"></p>
+      <h3>Shared documents</h3>
+      <div id="files"></div>
+      <div id="viewer"></div>
+    </section>
+  </main>
+</body>
+</html>
