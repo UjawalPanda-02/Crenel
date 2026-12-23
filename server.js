@@ -6,7 +6,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const publicFiles = ["index.html", "portal.css", "portal.js", "client.html", "files.js"];
-const privateFiles = ["case.html", "dashboard.html", "style.css", "matter.js", "app.js", "record.html", "dashboard.js"];
+const privateFiles = ["case.html", "dashboard.html", "style.css", "matter.js", "app.js", "record.html", "dashboard.js", "brief.html", "brief.js"];
 const types = { html: "text/html", js: "text/javascript", css: "text/css" };
 const lifetime = 1800;
 
@@ -45,7 +45,7 @@ function createPortal(showCode, now = Date.now, store = require("./store").sqlit
       if (req.method !== "GET" && req.headers.origin !== "http://" + host) return finish(403);
       try { return await api.route(req, path, valid, finish); }
       catch (err) {
-        const status = [400,401,404,405,409,413,415].includes(err.status) ? err.status : 500;
+        const status = [400,401,404,405,409,413,415,422,429,503,504].includes(err.status) ? err.status : 500;
         return finish(status);
       }
     }

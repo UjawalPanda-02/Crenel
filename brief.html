@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hearing preparation · Vakil Setu</title>
+  <link rel="stylesheet" href="portal.css">
+  <script defer src="brief.js"></script>
+</head>
+<body class="dashboard">
+  <header><a class="brand" href="index.html"><svg width="40" height="34" viewBox="0 0 44 36" fill="none" stroke="#bc904d" stroke-width="2.4" aria-hidden="true"><path d="M2 27h40M5 27V7m34 0v20M5 9Q22 30 39 9M12 16v11m10-8v8m10-11v11M1 32h42"/></svg>Vakil Setu</a><a id="back" href="dashboard.html">← Case file</a></header>
+  <main>
+    <small>Advocate only · Draft for verification</small>
+    <h1 id="title">Hearing preparation</h1>
+    <p id="meta"></p>
+    <div class="columns prep">
+      <aside class="card">
+        <h2>Case bundle</h2>
+        <p>Choose up to eight trusted sample PDFs. Review incomplete scans before using any result.</p>
+        <div id="bundle"></div>
+        <label><input id="scan" type="checkbox">Try OCR on every page</label>
+        <button id="build" disabled>Prepare brief</button>
+        <p id="status" role="status">Loading…</p>
+        <hr>
+        <h3>Hearing notes</h3>
+        <p>Editable prompts for the demo. Confirm the actual requirements with counsel.</p>
+        <label for="court">Court level</label>
+        <select id="court"><option>District court</option><option>High Court</option><option>Supreme Court</option></select>
+        <textarea id="notes" aria-label="Preparation notes" rows="9"></textarea>
+        <button class="outline" id="download" disabled>Export draft ↓</button>
+        <p>Notes stay on this page until you export. Leaving clears them.</p>
+      </aside>
+      <section class="card">
+        <h2>Source review</h2>
+        <p id="mode">Each excerpt opens the corresponding PDF. Dates are mentions, not confirmed events.</p>
+        <form class="row" id="query">
+          <input type="search" id="question" aria-label="Ask about this bundle" placeholder="What advance was paid?" maxlength="300" required>
+          <button id="ask" disabled>Ask</button>
+        </form>
+        <div id="answers" aria-live="polite"></div>
+        <h3>Summary excerpts</h3>
+        <div id="summary"></div>
+        <h3>Dates to verify</h3>
+        <div id="dates"></div>
+      </section>
+    </div>
+    <dialog id="reader">
+      <div class="row spread"><strong id="caption"></strong><button id="close">Close</button></div>
+      <p id="excerpt"></p>
+      <iframe title="Original document"></iframe>
+    </dialog>
+  </main>
+</body>
+</html>

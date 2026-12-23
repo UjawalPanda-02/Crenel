@@ -140,3 +140,31 @@ test("Supabase adapter filters by case and fetches metadata separately", async (
   assert.equal(calls[1].init.method, "PATCH");
   assert.deepEqual(JSON.parse(calls[1].init.body), { shared: 1 });
 });
+test("brief rejects client access and uncached files", async t => {
+  const { advocate, create, request } = await setup(t);
+  const path = await create();
+  const token = (await advocate(path + "/invite", {})).data.code;
+  const fid = (await advocate(path + "/files", pdf)).data.id;
+  assert.equal((await advocate(path + "/brief", { ids: [fid] })).status, 409);
+  assert.equal((await request("/api/client/brief", { token, body: { ids: [fid] } })).status, 401);
+  assert.equal((await request("/api/client/files/" + fid + "/extract", { token })).status, 404);
+});
+
+test("real PDF upload, extraction, summary, timeline, question and isolation", { skip: !process.env.VS_PYTHON }, async t => {
+  const { advocate, create } = await setup(t);
+  const path = await create(), other = await create("CS 4");
+  const file = await advocate(path + "/files", require("./demo").demoPdf());
+  const fid = file.data.id;
+  const result = await advocate(path + "/files/" + fid + "/extract", {});
+  assert.equal(result.status, 200);
+  assert.equal(result.data.total, 2);
+  const body = { ids: [fid] };
+  const brief = await advocate(path + "/brief", body);
+  assert.equal(brief.status, 200);
+  assert.deepEqual(brief.data.timeline.map(r => r.date), ["2026-02-12", "2026-04-20"]);
+  assert.equal(brief.data.quotes.length, 2);
+  assert.equal((await advocate(other + "/brief", body)).status, 409);
+  const answer = await advocate(path + "/brief", { ...body, question: "Who disputed the advance?" });
+  assert.equal(answer.data.quotes[0].page, 2);
+  assert.equal((await advocate(path + "/sources")).data.sources[0].pages.length, 2);
+});
