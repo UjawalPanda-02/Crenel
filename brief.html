@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Hearing preparation · Vakil Setu</title>
   <link rel="stylesheet" href="portal.css">
+  <script defer src="review.js"></script>
   <script defer src="brief.js"></script>
 </head>
 <body class="dashboard">
@@ -13,6 +14,10 @@
     <small>Advocate only · Draft for verification</small>
     <h1 id="title">Hearing preparation</h1>
     <p id="meta"></p>
+    <div hidden class="tour" id="guide">
+      <div><small>Guided demo · Built-in text</small><h2>Compare the agreement and the statement</h2>
+      <p>Prepare the brief, open both amounts, then save the review. Select Receipt.pdf and prepare again to see what changed.</p></div>
+    </div>
     <div class="columns prep">
       <aside class="card">
         <h2>Case bundle</h2>
@@ -22,6 +27,22 @@
         <button id="build" disabled>Prepare brief</button>
         <p id="status" role="status">Loading…</p>
         <hr>
+        <section id="reviewTools" hidden>
+          <h3>Hearing checklist</h3>
+          <div id="checks">
+            <label><input type="checkbox">Check dates against originals</label>
+            <label><input type="checkbox">Review conflicting amounts</label>
+            <label><input type="checkbox">Follow up on document gaps</label>
+            <label><input type="checkbox">Confirm the next action</label>
+          </div>
+          <h3>Lawyer feedback</h3>
+          <label for="rating">Was this review helpful?</label>
+          <select id="rating"><option value="">No rating</option><option>Useful</option><option>Needs work</option><option>Incorrect</option></select>
+          <textarea id="feedback" rows="3" maxlength="800" aria-label="Lawyer feedback" placeholder="What should change? No personal details."></textarea>
+          <button id="saveReview">Save review</button>
+          <p id="saved" role="status"></p>
+          <hr>
+        </section>
         <h3>Hearing notes</h3>
         <p>Editable prompts for the demo. Confirm the actual requirements with counsel.</p>
         <label for="court">Court level</label>
@@ -31,6 +52,19 @@
         <p>Notes stay on this page until you export. Leaving clears them.</p>
       </aside>
       <section class="card">
+        <section id="intel" hidden>
+          <small>Case intelligence · Rule-based</small>
+          <h2>Evidence comparison</h2>
+          <div id="changes"></div>
+          <div id="flags"></div>
+          <h3>Document gaps</h3>
+          <p id="gaps"></p>
+          <details class="map"><summary>Explore evidence map</summary>
+            <p>Expand a shared role, topic, date or amount to open its source pages. Mentions alone do not establish a relationship.</p>
+            <div id="connections"></div>
+          </details>
+          <hr>
+        </section>
         <h2>Source review</h2>
         <p id="mode">Each excerpt opens the corresponding PDF. Dates are mentions, not confirmed events.</p>
         <form class="row" id="query">

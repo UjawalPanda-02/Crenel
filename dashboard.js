@@ -5,6 +5,20 @@ if (document.documentElement.hasAttribute("data-local")) {
   const filter = document.getElementById("filter");
   const notice = document.getElementById("recordsNotice");
   document.getElementById("new").hidden = false;
+  document.getElementById("tour").hidden = false;
+  const start = document.getElementById("tryDemo");
+  start.onclick = async () => {
+    start.disabled = true;
+    try {
+      const response = await fetch("/api/cases/demo", { method: "POST" });
+      if (!response.ok) throw new Error();
+      const demo = await response.json();
+      location.assign("brief.html?guided=1&id=" + demo.id);
+    } catch {
+      start.disabled = false;
+      notice.textContent = "Could not create the demo. Check storage and sign in again.";
+    }
+  };
   notice.textContent = "Loading cases…";
   function search() {
     const term = filter.value.trim().toLowerCase();

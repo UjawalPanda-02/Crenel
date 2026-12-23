@@ -13,6 +13,9 @@ const selected = [];
 const coverage = [];
 let ids = [], draft, readerURL, busy = false;
 const history = [];
+const guided = new URLSearchParams(location.search).get("guided") === "1";
+const review = createReview({ el, node, api, openPage });
+el("guide").hidden = !guided;
 
 function node(tag, text) {
   const item = document.createElement(tag);
@@ -36,6 +39,7 @@ function lock(value) {
   busy = value;
   for (const { input } of selected) input.disabled = busy;
   el("scan").disabled = busy;
+  el("saveReview").disabled = busy || !draft;
   const count = selected.filter(s => s.input.checked).length;
   el("build").disabled = busy || count < 1 || count > 8;
   el("download").disabled = el("ask").disabled = busy || !draft;
@@ -43,7 +47,9 @@ function lock(value) {
 function reset() {
   ids = [];
   draft = null;
+  review.hide();
   history.length = coverage.length = 0;
+  el("mode").textContent = "Each excerpt opens the corresponding PDF. Verify each date against the original.";
   for (const name of ["summary", "dates", "answers"]) el(name).replaceChildren();
   for (const entry of selected) entry.feedback.textContent = "";
   status("Select one to eight PDFs, then prepare the brief.");
@@ -93,7 +99,7 @@ function method(data) {
 }
 
 function describe(data) {
-  const flags = data.pages.filter(p => !p.readable || p.truncated || !["text", "ocr"].includes(p.method))
+  const flags = data.pages.filter(p => !p.readable || p.truncated || !["text", "ocr", "sample"].includes(p.method))
     .map(p => p.number + " (" + p.method + (p.truncated ? ", truncated" : "") + ")");
   const read = data.pages.filter(p => p.readable).length;
   return read + "/" + data.total + " readable · " + data.pages.filter(p => p.method === "ocr").length +
@@ -116,6 +122,7 @@ el("build").onclick = async () => {
     if (!ids.length) return status("No readable text. Check the file messages above.");
     status("Selecting source passages…");
     draft = await api("/brief", { ids });
+    if (draft.review) review.render(draft.review, ids);
     el("mode").textContent = method(draft) + ". Verify each passage against the original PDF.";
     show(el("summary"), draft.quotes, "No key passages identified.");
     show(el("dates"), draft.timeline, "No supported dates found.");
@@ -149,7 +156,7 @@ el("notes").oninput = () => { notes[el("court").selectedIndex] = el("notes").val
 el("download").onclick = () => {
   const format = row => label(row) + "\n" + row.text;
   const lines = ["DRAFT · Verify against original PDFs", el("title").textContent, el("meta").textContent,
-    "Coverage", ...coverage, el("status").textContent, "Summary · " + method(draft), ...draft.quotes.map(format),
+    "Coverage", ...coverage, ...review.exportLines(), el("status").textContent, "Summary · " + method(draft), ...draft.quotes.map(format),
     "Date mentions to verify", ...draft.timeline.map(format),
     ...history.flatMap(h => [h.question, method(h), ...(h.quotes.length ? h.quotes.map(format) : ["No match"])]),
     el("court").value + " · Notes", el("notes").value];
@@ -168,10 +175,11 @@ async function init() {
   el("meta").textContent = [matter.reference, matter.court, matter.hearing || "No hearing date"].join(" · ");
   el("court").selectedIndex = /supreme/i.test(matter.court) ? 2 : /high court/i.test(matter.court) ? 1 : 0;
   el("court").onchange();
+  await review.restore();
   for (const file of matter.files) {
     const input = document.createElement("input");
     input.type = "checkbox";
-    input.checked = selected.length < 8;
+    input.checked = selected.length < 8 && !(guided && file.name === "Receipt.pdf");
     input.onchange = reset;
     const item = node("label", file.name);
     item.prepend(input);

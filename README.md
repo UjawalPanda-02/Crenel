@@ -1,6 +1,26 @@
-# Crenel · Vakil Setu v0.4
+# Crenel · Vakil Setu v0.5
 
 A single-advocate case workspace with a read-only client dashboard. Use **fictional data and trusted test PDFs only**. Do not commit case records or credentials.
+
+## Windows quick start · No Python required for the guided demo
+
+1. Install Node.js 24 from [nodejs.org](https://nodejs.org/). Download the v0.5 branch as a ZIP, choose **Extract All**, and open the folder containing `server.js`. If working from Git, check out the v0.5 branch before starting.
+2. Double-click `demo-start.cmd` or open PowerShell in that folder and run `.\demo-start.cmd`. The launcher selects local SQLite and keyword ranking. No API key or npm install is needed. Leave the terminal open.
+3. Open [http://127.0.0.1:8418](http://127.0.0.1:8418) in Edge or Chrome. Click **Open workspace**. Paste only the characters after **Next one-time code** and sign in. Use the newest code for each subsequent login.
+4. Click **Start guided demo**. Each click creates a new fictional Iyer v. Nair case with three private PDFs. Two are selected. Leave OCR off and click **Prepare brief**.
+5. Confirm a **₹50,000** difference between ₹2,00,000 and ₹1,50,000. Open both evidence cards. Check the receipt gap and expand **Explore evidence map** to follow a topic, role, date or amount to its original page.
+6. Ask “Who disputed the advance?” Check the statement excerpt. Tick a checklist item, choose a feedback rating, and click **Save review**. Wait for the confirmation.
+7. Select **Receipt.pdf** and click **Prepare brief** again. Expect **Added to review: Receipt.pdf**. The receipt gap clears. The amount difference remains because the statement still disagrees. Checklist items reset when the bundle changes. Save again to replace the baseline.
+8. Add hearing notes and click **Export draft**. Open the downloaded text file. It contains references, checklist and notes. The feedback stays separate. Return via **Case file** to try document sharing and the client portal.
+9. Stop with Ctrl+C. Next time, start the launcher in the same folder and open the saved case from **My cases**. Select the same bundle and prepare again to recover the saved checklist.
+
+The guided PDFs use their known text only when the file bytes match the fixtures. To test actual extraction, follow the Python instructions below. Opening index.html directly only runs the old static preview. If port 8418 is in use, stop your previous server first. To retain existing SQLite records when switching from an older version, use the same Git working folder or back up its private .local directory with the server stopped.
+
+### What the review checks
+
+- The comparison looks for different INR amounts on distinct pages associated with one supported topic (advance, loan, deposit, rent). It skips passages with ambiguous amounts or multiple supported topics. The displayed difference is the range in the first 20 distinct entries per topic. Similar words may describe different transactions. Always verify.
+- The evidence map groups mentions, not proven identities. It shows up to 80 groups with 12 source pages each. Document gaps use limited filename and first-heading hints for agreements, receipts and referenced orders. They are prompts for review.
+- Changes compare the IDs of successfully processed documents with the last saved set. This is not a line-by-line diff. Only the latest checklist, baseline and feedback per case are saved. Notes are export-only. Feedback is stored with the chosen database and not exposed via the client API.
 
 ## Start locally
 
@@ -54,13 +74,13 @@ SQLite defaults to `.local/workspace.sqlite` in this folder. Records and base64 
 
 ### Optional Supabase adapter
 
-Use a dedicated empty test project. Apply `supabase.sql` once in its SQL editor. Set these environment variables in your local server environment and restart.
+Use a dedicated empty test project. Apply `supabase.sql` for a fresh project and then `review.sql` once (existing v0.3/v0.4 projects need only `review.sql`) in its SQL editor. Set these environment variables in your local server environment and restart.
 
 - `VS_STORAGE` set to `supabase`
 - `SUPABASE_URL` set to your project origin without a trailing slash
 - `SUPABASE_SECRET_KEY` set to a server-only Supabase secret key
 
-Never place the key in frontend code or source control. The server uses the REST API with the secret in the apikey header. Enabling this mode writes new records and PDF data to the selected cloud project. It does not copy existing SQLite records. The two prototype tables have row-level security enabled with no direct client policies. Use small datasets only. The adapter uses a single results page and stores base64 documents in table rows. Verify in a disposable project before relying on it.
+Never place the key in frontend code or source control. The server uses the REST API with the secret in the apikey header. Enabling this mode writes new records and PDF data to the selected cloud project. It does not copy existing SQLite records. The three prototype tables have row-level security enabled with no direct client policies. Use small datasets only. The adapter uses a single results page and stores base64 documents in table rows. Verify in a disposable project before relying on it.
 
 ## Source manifest
 
