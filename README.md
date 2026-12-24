@@ -1,4 +1,8 @@
-# Vakil Setu · Case workspace
+# Vakil Setu · A product of Crenel
+
+**V1.0 Sprint 1** — [Windows installation, Supabase configuration and account checks](docs/SPRINT-1.md). The V1 apps run separately from the local v0.6 workspace below.
+
+## v0.6 · Case workspace
 
 A local, single-advocate website for a case register, hearing calendar, PDFs and versioned case notes. The database starts empty. No example records are added when the server starts. Existing records are preserved, including any examples previously saved by a user.
 
