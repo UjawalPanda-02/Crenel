@@ -34,9 +34,28 @@ export default function Account({mode}: {mode: Mode}) {
   const [ready,setReady] = useState(false);
   const [busy,setBusy] = useState(false);
   const [signed,setSigned] = useState(false);
+  const [callbackError] = useState(() => {
+    if (typeof window === "undefined" || (mode !== "account" && mode !== "reset")) return "";
+    const current = new URL(window.location.href);
+    const fragment = new URLSearchParams(current.hash.slice(1));
+    const error = current.searchParams.get("error") || fragment.get("error");
+    if (!error) return "";
+    if (mode === "reset") return "This recovery link failed. Request a new link from the sign-in page.";
+    if (error === "access_denied") return "Sign-in was cancelled or access was denied. Please try again.";
+    const reason = current.searchParams.get("error_description") || fragment.get("error_description");
+    if (reason?.startsWith("Unable to exchange external code")) {
+      return "Google sign-in failed while connecting to Google. Try email sign-in or ask the site administrator to check the Google OAuth settings.";
+    }
+    return "Sign-in failed. Start again from the sign-in page or request a new confirmation link.";
+  });
 
   useEffect(() => {
     let live = true;
+    if (callbackError) {
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+      setNotice(callbackError);
+      return;
+    }
     if (!auth) { setNotice("Account service is not configured. Connect Supabase to continue."); return; }
     const provider = auth;
     const {data:{subscription}} = provider.onAuthStateChange(event => {
@@ -58,7 +77,7 @@ export default function Account({mode}: {mode: Mode}) {
     }
     init().catch(e => { if (live) setNotice(e.message); });
     return () => { live = false; subscription.unsubscribe(); };
-  }, [mode]);
+  }, [mode, callbackError]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true); setNotice("");
